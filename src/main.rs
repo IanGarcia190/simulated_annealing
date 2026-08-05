@@ -41,6 +41,7 @@ async fn main() {
 
     let grid_points = make_grid(7, 7);
     let mut particles = generate_particles(amount, &grid_points);
+    let mut current_energy = evaluate_energy(&particles);
 
     loop {
         clear_background(BLACK);
@@ -53,22 +54,37 @@ async fn main() {
         }
         draw_particles(&particles);
 
+        let new_energy = evaluate_energy(&particles);
+        if new_energy >= current_energy {
+            current_energy = new_energy;
+        } else if new_energy < current_energy {
+            //TODO: Get probability of acceptance
+        }
+
         next_frame().await
     }
 }
 
-fn generate_particles(amount: i32, grid_points: &[Vec2]) -> Vec<Particle> {
-    let mut particles = Vec::new();
+fn evaluate_energy(particles: &[Particle]) -> f32 {
+    // TODO: Implement energy calculation
+    // let mut global_potential = 0.0;
+    // for _ in 0..particles.len()
+
+    0.0
+}
+
+fn generate_particles(amount: u32, grid_points: &[Vec2]) -> Vec<Particle> {
+    let mut particles = Vec::with_capacity(amount as usize);
     let mut already_chosen = Vec::new();
     for _ in 0..amount {
-        let mut chosen_position = *grid_points.choose().unwrap();
+        let mut chosen_position = grid_points.choose().unwrap();
         //Naive approach to continue randomly selecting grid points until a new one is selected.
-        // while already_chosen.contains(&chosen_position) {
-        //     chosen_position = *grid_points.choose().unwrap();
-        // }
+        while already_chosen.contains(&chosen_position) {
+            chosen_position = grid_points.choose().unwrap();
+        }
         already_chosen.push(chosen_position);
         particles.push(Particle {
-            position: chosen_position,
+            position: *chosen_position,
             ..Particle::default()
         })
     }

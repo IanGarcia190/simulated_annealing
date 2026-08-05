@@ -3,7 +3,7 @@ use macroquad::prelude::*;
 use macroquad::rand::ChooseRandom;
 
 const PARTICLE_RADIUS: f32 = 10.0;
-
+const GRAVITY: f32 = 10.0;
 //----------------------------Window Configuration------------------------------------------
 fn window() -> Conf {
     Conf {
@@ -66,11 +66,19 @@ async fn main() {
 }
 
 fn evaluate_energy(particles: &[Particle]) -> f32 {
-    // TODO: Implement energy calculation
-    // let mut global_potential = 0.0;
-    // for _ in 0..particles.len()
+    let mut global_potential = 0.0;
+    for particle in particles {
+        global_potential += particle.position.y * GRAVITY;
+    }
 
-    0.0
+    let mut interparticle_potential = 0.0;
+    for i in 0..particles.len() {
+        for j in (i + 1)..particles.len() {
+            interparticle_potential += Vec2::distance(particles[i].position, particles[j].position);
+        }
+    }
+
+    global_potential + interparticle_potential
 }
 
 fn generate_particles(amount: u32, grid_points: &[Vec2]) -> Vec<Particle> {

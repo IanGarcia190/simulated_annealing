@@ -55,9 +55,9 @@ async fn main() {
         draw_particles(&particles);
 
         let new_energy = evaluate_energy(&particles);
-        if new_energy >= current_energy {
+        if new_energy <= current_energy {
             current_energy = new_energy;
-        } else if new_energy < current_energy {
+        } else if new_energy > current_energy {
             //TODO: Get probability of acceptance
         }
 

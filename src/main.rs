@@ -1,6 +1,12 @@
+use macroquad::color::BLACK;
+use macroquad::color::BLUE;
 use macroquad::math::Vec2;
 use macroquad::prelude::*;
 use macroquad::rand::ChooseRandom;
+use plotters::prelude::*;
+use plotters::style::colors::RED;
+use plotters::style::colors::WHITE;
+use std::f32::consts::E;
 
 const PARTICLE_RADIUS: f32 = 10.0;
 const GRAVITY: f32 = 10.0;
@@ -42,27 +48,61 @@ async fn main() {
     let grid_points = make_grid(7, 7);
     let mut particles = generate_particles(amount, &grid_points);
     let mut current_energy = evaluate_energy(&particles);
+    let mut temp = 10000.0;
+    let mut energies = Vec::new();
 
     loop {
         clear_background(BLACK);
 
-        if is_key_pressed(KeyCode::Space) {
-            particles = generate_particles(amount, &grid_points);
-        }
         if is_key_pressed(KeyCode::Q) {
             break;
         }
+        if temp <= 10.0 {
+            break;
+        }
+
+        particles = generate_particles(amount, &grid_points);
         draw_particles(&particles);
 
         let new_energy = evaluate_energy(&particles);
+
         if new_energy <= current_energy {
             current_energy = new_energy;
         } else if new_energy > current_energy {
-            //TODO: Get probability of acceptance
+            let delta = new_energy - current_energy;
+            let acceptance_probability = E.powf(-delta / temp);
+            if acceptance_probability > rand::gen_range(0.0, 1.0) {
+                current_energy = new_energy;
+            }
         }
+        energies.push(current_energy);
+        temp *= 0.95;
 
         next_frame().await
     }
+    plot_energies(energies);
+}
+fn plot_energies(energies: Vec<f32>) {
+    let root_drawing_area = BitMapBackend::new("images/0.1.png", (1028, 768)).into_drawing_area();
+
+    root_drawing_area.fill(&WHITE).unwrap();
+
+    let mut chart = ChartBuilder::on(&root_drawing_area)
+        .build_cartesian_2d(0f32..(energies.len() - 1) as f32, 0f32..20000f32)
+        .unwrap();
+
+    // chart
+    //     .draw_series(LineSeries::new((0..100).map(|x| (x, 100 - x)), &RED))
+    //     .unwrap();
+
+    chart
+        .draw_series(LineSeries::new(
+            energies.iter().enumerate().map(|(x, &y)| (x as f32, y)),
+            &RED,
+        ))
+        .unwrap();
+
+    chart.configure_mesh().draw().unwrap();
 }
 
 fn evaluate_energy(particles: &[Particle]) -> f32 {
